@@ -4,12 +4,25 @@ import type { NextRequest } from 'next/server'
 // public pages
 const publicRoutes = ['/login', '/register', '/welcome']
 
+// protected pages
+const protectedRoutes = ['/', '/dashboard', '/settings']
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   const isPublicRoute = publicRoutes.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`)
   )
+
+  const isProtectedRoute = protectedRoutes.some((route) =>
+    route === '/'
+      ? pathname === '/'
+      : pathname === route || pathname.startsWith(`${route}/`)
+  )
+
+  if (!isPublicRoute && !isProtectedRoute) {
+    return NextResponse.next()
+  }
 
   const token = request.cookies.get('access_token')?.value
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
@@ -35,15 +48,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // user is authenticated and he want to go to public pages
-  // send him to the /
   if (isAuthenticated && isPublicRoute) {
     return NextResponse.redirect(new URL('/', request.url))
   }
 
-  // User is not authenticated and want to go to ther protected pages
-  // send him to the Login page
-  if (!isAuthenticated && !isPublicRoute) {
+  if (!isAuthenticated && isProtectedRoute) {
     const response = NextResponse.redirect(new URL('/login', request.url))
     if (token) {
       response.cookies.delete('access_token')

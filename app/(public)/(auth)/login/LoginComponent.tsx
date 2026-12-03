@@ -1,6 +1,7 @@
 'use client'
 
-import axios from 'axios'
+import api from '../../../lib/api'
+import { isAxiosError } from 'axios'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
@@ -38,21 +39,13 @@ export default function LoginComponent() {
     setErrors({})
     setGeneralError(null)
 
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
-
     try {
-      await axios.post(`${baseUrl}/auth/login`, formData, {
-        withCredentials: true,
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-      })
+      await api.post('/auth/login', formData)
 
       router.push('/')
       router.refresh()
     } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
+      if (isAxiosError(err)) {
         if (err.response?.status === 422 && err.response.data?.errors) {
           setErrors(err.response.data.errors)
         } else if (err.response?.status === 401) {
@@ -116,7 +109,7 @@ export default function LoginComponent() {
               name="remember_me"
               checked={formData.remember_me}
               onChange={handleChange}
-              className="checkbox checkbox-sm"
+              className="checkbox checkbox-sm bg-white"
             />
             <span className="text-sm">Remember me</span>
           </label>

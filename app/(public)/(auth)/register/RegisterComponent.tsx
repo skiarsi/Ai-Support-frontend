@@ -1,6 +1,7 @@
 'use client'
 
-import axios from 'axios'
+import api from '../../../lib/api'
+import { isAxiosError } from 'axios'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
@@ -39,26 +40,19 @@ export default function RegisterComponent() {
     setErrors({})
     setGeneralError(null)
 
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
-
     try {
-      await axios.post(`${baseUrl}/auth/register`, formData, {
-        withCredentials: true,
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-      })
+      await api.post('/auth/register', formData)
 
       router.push(`/welcome?email=${encodeURIComponent(formData.email)}`)
       router.refresh()
-
     } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
+      if (isAxiosError(err)) {
         if (err.response?.status === 422 && err.response.data?.errors) {
           setErrors(err.response.data.errors)
         } else if (err.response) {
-          setGeneralError(`Status ${err.response.status}: ${err.response.data?.message || JSON.stringify(err.response.data)}`)
+          setGeneralError(
+            `Status ${err.response.status}: ${err.response.data?.message || JSON.stringify(err.response.data)}`
+          )
         } else {
           setGeneralError(`Network/CORS Error: ${err.message}`)
         }
